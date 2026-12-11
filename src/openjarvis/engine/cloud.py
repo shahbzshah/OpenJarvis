@@ -164,6 +164,15 @@ def _is_minimax_model(model: str) -> bool:
     return model.lower().startswith("minimax")
 
 
+# Ollama-only generation options. The research loop and the agent layer
+# pass these through generate()/stream() for the Ollama engine, which
+# folds them into its `options` payload. None of the cloud backends
+# accept them — the OpenAI-compatible clients reject unknown kwargs
+# outright (TypeError from Completions.create) — so drop them here.
+# The Ollama engine is a separate class and keeps its own handling.
+_OLLAMA_ONLY_OPTIONS = frozenset({"num_ctx", "num_gpu"})
+
+
 def _is_deepseek_model(model: str) -> bool:
     return model.lower().startswith("deepseek")
 
@@ -1286,6 +1295,11 @@ class CloudEngine(InferenceEngine):
             max_tokens=max_tokens,
             **kwargs,
         )
+        # Drop Ollama-only options (num_ctx, num_gpu): the cloud backends
+        # reject unknown kwargs, and the research loop passes num_ctx on
+        # every generate call.
+        for key in _OLLAMA_ONLY_OPTIONS:
+            kw.pop(key, None)
         if _is_codex_model(model):
             return self._generate_codex(messages, **kw)
         if _is_openrouter_model(model):
@@ -1317,6 +1331,10 @@ class CloudEngine(InferenceEngine):
             max_tokens=max_tokens,
             **kwargs,
         )
+        # Same Ollama-only drop as generate(): the stream backends reject
+        # unknown kwargs too.
+        for key in _OLLAMA_ONLY_OPTIONS:
+            kw.pop(key, None)
         if _is_codex_model(model):
             async for token in self._stream_codex(messages, **kw):
                 yield token
