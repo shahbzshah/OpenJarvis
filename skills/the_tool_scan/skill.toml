@@ -1,0 +1,12 @@
+[skill]
+name = "the_tool_scan"
+version = "1.0.0"
+description = "Trigger a fresh Play Store watchlist scan on The-Tool and report the top opportunities it found. Use when Megah asks Jarvis to run a new scan, scan now, or check a keyword fresh. Optional argument 'keywords': a pipe-separated string of watchlist keywords, e.g. 'habit tracker|to-do list'. Pass an empty string to scan the default keywords."
+author = "megah"
+tags = ["the-tool", "play-store", "scan"]
+required_capabilities = ["code:execute"]
+
+[[skill.steps]]
+tool_name = "shell_exec"
+arguments_template = '{"command": "python3 /home/openjarvis/.openjarvis/skills/the_tool_scan/scripts/thetool.py scan \"{keywords}\"", "env_passthrough": ["THE_TOOL_API_KEY"]}'
+output_key = "scan"

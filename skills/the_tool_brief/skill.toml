@@ -1,0 +1,12 @@
+[skill]
+name = "the_tool_brief"
+version = "1.0.0"
+description = "Ask The-Tool for the latest Play Store watchlist scan: latest scans, top opportunities by score, and AI usage. Use when Megah asks what's new on The-Tool, what the latest scan found, or what the top opportunities are. Takes no arguments."
+author = "megah"
+tags = ["the-tool", "play-store", "opportunities"]
+required_capabilities = ["code:execute"]
+
+[[skill.steps]]
+tool_name = "shell_exec"
+arguments_template = '{"command": "python3 /home/openjarvis/.openjarvis/skills/the_tool_brief/scripts/thetool.py brief", "env_passthrough": ["THE_TOOL_API_KEY"]}'
+output_key = "brief"

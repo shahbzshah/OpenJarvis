@@ -80,6 +80,12 @@ RUN groupadd --system --gid 10001 openjarvis && \
 ENV HOME=/home/openjarvis
 USER openjarvis
 
+# Bake the The-Tool skills into the image so a fresh deploy always has
+# them — Render wipes the filesystem on every restart, so skills installed
+# at runtime would vanish. The key comes from the THE_TOOL_API_KEY env
+# var at runtime, never from the image.
+COPY --chown=openjarvis:openjarvis skills/ /home/openjarvis/.openjarvis/skills/
+
 EXPOSE 8000
 
 # Keep `jarvis` as the image entrypoint so Docker and Compose command overrides
