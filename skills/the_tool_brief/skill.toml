@@ -1,7 +1,7 @@
 [skill]
 name = "the_tool_brief"
 version = "1.0.0"
-description = "Ask The-Tool for the latest Play Store watchlist scan: latest scans, top opportunities by score, and AI usage. Use when Megah asks what's new on The-Tool, what the latest scan found, or what the top opportunities are. Takes no arguments."
+description = "Ask The-Tool for the latest Play Store watchlist scan and the work in progress: pick the best opportunity with reasons, say the next pipeline step, and report what idea we're currently working on. Use when Megah asks what's new on The-Tool, what the latest scan found, what the best opportunity is, or what we're working on. Takes no arguments."
 author = "megah"
 tags = ["the-tool", "play-store", "opportunities"]
 required_capabilities = ["code:execute"]
