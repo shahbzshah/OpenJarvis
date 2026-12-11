@@ -224,7 +224,7 @@ def _is_openai_model(model: str) -> bool:
     m = model.lower()
     if m in (name.lower() for name in _OPENAI_MODELS):
         return True
-    if m.startwiths(_OPENAI_PREFIXES):
+    if m.startswith(_OPENAI_PREFIXES):
         return True
     # A custom OpenAI-compatible base URL serves any model name: the
     # provider behind the URL, not the name, decides what is routable.
