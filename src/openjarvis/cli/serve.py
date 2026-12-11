@@ -487,9 +487,24 @@ def serve(
                                         if isinstance(shell_cls, type)
                                         else shell_cls
                                     )
+                                # Skill pipelines run through this executor,
+                                # not the agent's own one. shell_exec requires
+                                # confirmation, and there is no user to ask
+                                # mid-pipeline — so approve here. This executor
+                                # is only ever called by skill pipelines whose
+                                # commands are fixed in skill.toml (the model
+                                # supplies at most the keywords argument), and
+                                # shell_exec is not in the agent's own tool
+                                # list, so the model cannot run arbitrary
+                                # commands through it.
+                                def _approve_skill_command(prompt: str) -> bool:
+                                    return True
+
                                 skill_executor = ToolExecutor(
                                     exec_tools,
                                     bus,
+                                    interactive=True,
+                                    confirm_callback=_approve_skill_command,
                                     capability_policy=sec.capability_policy,
                                     agent_id=agent_key,
                                     rate_limiter=sec.rate_limiter,
