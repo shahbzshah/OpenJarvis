@@ -438,6 +438,80 @@ def serve(
                         managed_mcp_tools=managed_mcp_tools,
                     )
 
+                    # Skills for the served agent: `jarvis serve` builds
+                    # its tools from the ToolRegistry only, so installed
+                    # skills were invisible to the web chat even though
+                    # SystemBuilder loads them for interactive sessions.
+                    # Discover them here (same paths as SystemBuilder) and
+                    # append their SkillTools so the model can invoke them.
+                    # Skill pipelines run through their own executor built
+                    # from the resolved tools plus shell_exec, which the
+                    # default serve toolset does not include.
+                    if tools:
+                        try:
+                            from pathlib import Path
+
+                            from openjarvis.core.registry import ToolRegistry
+                            from openjarvis.skills.manager import SkillManager
+                            from openjarvis.tools._paths import file_tool_kwargs
+                            from openjarvis.tools._stubs import ToolExecutor
+
+                            skills_cfg = getattr(config, "skills", None)
+                            if skills_cfg is None or getattr(
+                                skills_cfg, "enabled", True
+                            ):
+                                skill_manager = SkillManager(
+                                    bus,
+                                    capability_policy=sec.capability_policy,
+                                )
+                                skill_paths = []
+                                if skills_cfg is not None:
+                                    skill_paths.append(
+                                        Path(skills_cfg.skills_dir).expanduser()
+                                    )
+                                workspace_skills = Path("./skills")
+                                if workspace_skills.exists():
+                                    skill_paths.insert(0, workspace_skills)
+                                skill_manager.discover(paths=skill_paths)
+                                exec_tools = list(tools)
+                                if "shell_exec" not in {
+                                    t.spec.name for t in exec_tools
+                                } and ToolRegistry.contains("shell_exec"):
+                                    shell_cls = ToolRegistry.get("shell_exec")
+                                    exec_tools.append(
+                                        shell_cls(
+                                            **file_tool_kwargs(
+                                                "shell_exec", config
+                                            )
+                                        )
+                                        if isinstance(shell_cls, type)
+                                        else shell_cls
+                                    )
+                                skill_executor = ToolExecutor(
+                                    exec_tools,
+                                    bus,
+                                    capability_policy=sec.capability_policy,
+                                    agent_id=agent_key,
+                                    rate_limiter=sec.rate_limiter,
+                                )
+                                skill_tools = skill_manager.get_skill_tools(
+                                    tool_executor=skill_executor
+                                )
+                                if skill_tools:
+                                    tools.extend(skill_tools)
+                                    logger.info(
+                                        "Loaded %d skill(s) for the served agent: %s",
+                                        len(skill_tools),
+                                        ", ".join(
+                                            t.spec.name for t in skill_tools
+                                        ),
+                                    )
+                        except Exception as exc:
+                            logger.warning(
+                                "Failed to load skills for the served agent: %s",
+                                exc,
+                            )
+
                     if tools:
                         agent_kwargs["tools"] = tools
                     # Reuse these for the scheduler's ToolExecutor (#263).
